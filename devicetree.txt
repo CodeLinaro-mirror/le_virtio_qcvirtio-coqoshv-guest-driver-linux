@@ -1,0 +1,190 @@
+OpenSynergy COQOSHV guest device
+--------------------------------
+
+The OpenSynergy COQOS hypervisor guest device allows controlling and emulating
+devices for guests and provides primitives to enable cross-guest device
+virtualization.
+
+There is a single parent device, the guest that itself has several properties
+like shared-memory, interrupts and interrupt-gates.
+
+opsy,guest
+----------
+
+This is a simplified way to define guests, only allowing devices that support
+COQOS VIRTIO Protocol. If you need to support the obsolete COQOSHV MMIO protocol
+(also known as "fake mmio"), use "coqoshv,guest", which is described below.
+
+Required properties:
+ - compatible: must contain "opsy,guest"
+ - reg: main memory ranges and lengths
+
+Optional properties:
+- opsy,guest-id: virtual guest ID (defaults to 0)
+
+opsy,coqos-virtio-devices
+-------------------------
+
+One "opsy,coqos-virtio-devices" can be used to define multiple VIRTIO devices
+at once.
+
+Required properties:
+- compatible: must contain "opsy,coqos-virtio-devices"
+- reg: contains shared memory for all devices to be defined
+- interrupts: contains interrupt for the first device
+- opsy,local-gate-id: local-gate-id for the first channel
+
+Optional properties:
+- opsy,count: number of devices to be defined (defaults to 1)
+- opsy,tag: tag for the first device (defaults to -1)
+
+opsy,shared-memory-regions
+--------------------------
+
+This node is used to define shared memory regions for virtio devices,
+described in VIRTIO Spec 1.2 &sect; 2.9.
+
+Each node describes one or several shared memory regions with increasing
+shmid.
+
+Requires properties:
+- compatible: must contain "opsy,shared-memory-region"
+- reg: contains address and length for one or several shared memory regions
+- opsy,tag: specifies the tag for the owner virtio device
+- opsy,shmid: shmid for the first region
+
+
+Example:
+
+guest_linux1: coqoshvguest@4D000000 {
+                compatible = "opsy,guest";
+
+                /* Specifies the virtual guest ID */
+                opsy,guest-id = <0>;
+
+                /* guest regions gpa */
+                reg =
+                      <0x0 0x4d000000 0x0 0x06000000>, /* cp0 */
+                      <0x0 0x8b000000 0x0 0x08000000>, /* cp1 */
+                      <0x0 0x73000000 0x0 0x10000000>, /* cp2 */
+                      <0x6 0x04000000 0x0 0x77ff0000>, /* cp3 */
+                      <0x0 0x40000000 0x0 0x04000000>; /* ukr */
+
+                /* The following specifies 15 devices for COQOS VIRTIO Protocol */
+                devices@67FFF0000 {
+                        compatible = "opsy,coqos-virtio-devices";
+                        reg = <0x6 0x7FFF0000 0xF000>;
+                        /* First device uses interrupt 0 120 4, second 0 121 4 etc */
+                        interrupts = <0 120 4>;
+                        /* Which cell from interrupts will be increased */
+                        opsy,irq-cell = <1>;
+                        /* First device uses gate 91, second uses 92, etc */
+                        opsy,local-gate-id = <91>;
+                       /* First device uses tag 0, second uses 1, etc */
+                        opsy,tag = <0>;
+                        /* Total number of devices */
+                        opsy,count = <15>;
+                };
+
+                /* The following specifies 3 regions for the device with tag 9 */
+                shmem@100000000 {
+                        compatible = "opsy,shared-memory-regions";
+                        reg = <0x1 0x00000000 0x10000>, /* shmid = 5 */
+                              <0x1 0x00010000 0x10000>, /* shmid = 6 */
+                              <0x1 0x00020000 0x10000>; /* shmid = 7 */
+                        opsy,tag = <9>;
+                        opsy,shmid = <5>;
+		};
+        };
+
+
+coqoshv,guest
+-------------
+
+This is an old way of configuring VIRTIO devices, it is required for obsolete
+COQOSHV MMIO protocol.
+
+Required properties:
+ - compatible: must contain "coqoshv,guest";
+ - reg: main memory ranges and lengths.
+
+Optional properties:
+ - guest-name: name of the guest;
+ - channelN: a channel description:
+  - channel-id: channel id. First described channel must have id 0. Other
+    channel ids must be in ascending order;
+  - loc-gate-id: local gate id that is used along with hypercall to inject
+    an IRQ to the remote guest;
+  - rem-gate-id: remote gate id that is passed to a remote guest.
+ - interrupts: local interrupt numbers shifted by 32;
+ - interrupt-names: bind an interrupt to a channel specified in format
+   "channel<id>". <id> must match a valid channel id.
+
+virtio shared memory
+--------------------
+
+Required properties:
+ - #address-cells, #size-cells:  specify number of cells in regs property;
+ - reg: specifies shared memory area;
+ - shmem-id: shm-id of the area.
+
+coqoshv,mmio
+------------
+
+Required properties:
+ - compatible: must contain "coqoshv,mmio";
+ - reg: shared memory range and length;
+ - channel-id: attached channel id;
+ - tag: describes MMIO device kind.
+
+ Optional properties:
+ - shmem: phandle of virtio shared memory node.
+ - opsy,iommu-ep-tag: IOMMU endpoint ID, which is used when the MMIO device has
+                      a non-unique tag value.
+
+Example
+-------
+
+shmem1: virtioshmem@677FFFD000 {
+	#address-cells = <2>;
+	#size-cells = <1>;
+	reg = <0x6 0x7FFFD000 0x1000>;
+	shmem-id = <1>;
+};
+
+guest_linux1: coqoshvguest@130000000 {
+	compatible = "coqoshv,guest";
+	reg = <0x0 0xD4000000 0x0 0x99000000
+		0x1 0x00000000 0x0 0x2ff00000
+		0x1 0x30000000 0x0 0x3CFFD000>;
+	interrupts = < 0 45 4>,
+		     < 0 44 4>;
+	interrupt-names = "channel0", "channel1";
+	guest-name = "linuxvio";
+
+	channel0 {
+		channel-id = <0>;
+		loc-gate-id = <99>;
+		rem-gate-id = <98>;
+	};
+
+	channel1 {
+		channel-id = <1>;
+		loc-gate-id = <97>;
+		rem-gate-id = <96>;
+	};
+
+	virtio_mmio0: coqoshvmmio@16CFFE000 {
+		compatible = "coqoshv,mmio";
+		reg = <0x1 0x6CFFE000 0x0 0x1000>;
+		channel-id = <0>;
+		shmem = <&shmem1>;
+	};
+
+	virtio_mmio1: coqoshvmmio@16CFFF000 {
+		compatible = "coqoshv,mmio";
+		reg = <0x1 0x6CFFF000 0x0 0x1000>;
+		channel-id = <1>;
+		tag = <1>;
+	};
+};
