@@ -8,38 +8,38 @@ virtualization.
 There is a single parent device, the guest that itself has several properties
 like shared-memory, interrupts and interrupt-gates.
 
-opsy,guest
-----------
+coqos,guest
+-----------
 
 This is a simplified way to define guests, only allowing devices that support
 COQOS VIRTIO Protocol. If you need to support the obsolete COQOSHV MMIO protocol
 (also known as "fake mmio"), use "coqoshv,guest", which is described below.
 
 Required properties:
- - compatible: must contain "opsy,guest"
+ - compatible: must contain "coqos,guest"
  - reg: main memory ranges and lengths
 
 Optional properties:
-- opsy,guest-id: virtual guest ID (defaults to 0)
+- coqos,guest-id: virtual guest ID (defaults to 0)
 
-opsy,coqos-virtio-devices
--------------------------
+coqos,coqos-virtio-devices
+--------------------------
 
-One "opsy,coqos-virtio-devices" can be used to define multiple VIRTIO devices
-at once.
+One "coqos,coqos-virtio-devices" can be used to define multiple VIRTIO
+devices at once.
 
 Required properties:
-- compatible: must contain "opsy,coqos-virtio-devices"
+- compatible: must contain "coqos,coqos-virtio-devices"
 - reg: contains shared memory for all devices to be defined
 - interrupts: contains interrupt for the first device
-- opsy,local-gate-id: local-gate-id for the first channel
+- coqos,local-gate-id: local-gate-id for the first channel
 
 Optional properties:
-- opsy,count: number of devices to be defined (defaults to 1)
-- opsy,tag: tag for the first device (defaults to -1)
+- coqos,count: number of devices to be defined (defaults to 1)
+- coqos,tag: tag for the first device (defaults to -1)
 
-opsy,shared-memory-regions
---------------------------
+coqos,shared-memory-regions
+---------------------------
 
 This node is used to define shared memory regions for virtio devices,
 described in VIRTIO Spec 1.2 &sect; 2.9.
@@ -48,19 +48,19 @@ Each node describes one or several shared memory regions with increasing
 shmid.
 
 Requires properties:
-- compatible: must contain "opsy,shared-memory-region"
+- compatible: must contain "coqos,shared-memory-region"
 - reg: contains address and length for one or several shared memory regions
-- opsy,tag: specifies the tag for the owner virtio device
-- opsy,shmid: shmid for the first region
+- coqos,tag: specifies the tag for the owner virtio device
+- coqos,shmid: shmid for the first region
 
 
 Example:
 
 guest_linux1: coqoshvguest@4D000000 {
-                compatible = "opsy,guest";
+                compatible = "coqos,guest";
 
                 /* Specifies the virtual guest ID */
-                opsy,guest-id = <0>;
+                coqos,guest-id = <0>;
 
                 /* guest regions gpa */
                 reg =
@@ -72,28 +72,28 @@ guest_linux1: coqoshvguest@4D000000 {
 
                 /* The following specifies 15 devices for COQOS VIRTIO Protocol */
                 devices@67FFF0000 {
-                        compatible = "opsy,coqos-virtio-devices";
+                        compatible = "coqos,coqos-virtio-devices";
                         reg = <0x6 0x7FFF0000 0xF000>;
                         /* First device uses interrupt 0 120 4, second 0 121 4 etc */
                         interrupts = <0 120 4>;
                         /* Which cell from interrupts will be increased */
-                        opsy,irq-cell = <1>;
+                        coqos,irq-cell = <1>;
                         /* First device uses gate 91, second uses 92, etc */
-                        opsy,local-gate-id = <91>;
-                       /* First device uses tag 0, second uses 1, etc */
-                        opsy,tag = <0>;
+                        coqos,local-gate-id = <91>;
+                        /* First device uses tag 0, second uses 1, etc */
+                        coqos,tag = <0>;
                         /* Total number of devices */
-                        opsy,count = <15>;
+                        coqos,count = <15>;
                 };
 
                 /* The following specifies 3 regions for the device with tag 9 */
                 shmem@100000000 {
-                        compatible = "opsy,shared-memory-regions";
+                        compatible = "coqos,shared-memory-regions";
                         reg = <0x1 0x00000000 0x10000>, /* shmid = 5 */
                               <0x1 0x00010000 0x10000>, /* shmid = 6 */
                               <0x1 0x00020000 0x10000>; /* shmid = 7 */
-                        opsy,tag = <9>;
-                        opsy,shmid = <5>;
+                        coqos,tag = <9>;
+                        coqos,shmid = <5>;
 		};
         };
 
@@ -139,8 +139,8 @@ Required properties:
 
  Optional properties:
  - shmem: phandle of virtio shared memory node.
- - opsy,iommu-ep-tag: IOMMU endpoint ID, which is used when the MMIO device has
-                      a non-unique tag value.
+ - coqos,iommu-ep-tag: IOMMU endpoint ID, which is used when the MMIO
+		       device has a non-unique tag value.
 
 Example
 -------

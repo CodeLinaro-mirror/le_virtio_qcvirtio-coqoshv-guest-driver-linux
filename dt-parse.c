@@ -29,6 +29,25 @@ static inline u64 of_read_number(const __be32 *cell, int size)
 }
 #endif /* CONFIG_OF */
 
+static int coqos_property_read_u32(const struct device_node *np,
+				   const char *propname, u32 *out_value)
+{
+	char fullname[128];
+	int ret;
+
+	strlcpy(fullname, "coqos,", sizeof(fullname));
+	strlcat(fullname, propname, sizeof(fullname));
+
+	ret = of_property_read_u32(np, fullname, out_value);
+	if (!ret) {
+		strlcpy(fullname, "opsy,", sizeof(fullname));
+		strlcat(fullname, propname, sizeof(fullname));
+		ret = of_property_read_u32(np, fullname, out_value);
+	}
+
+	return ret;
+}
+
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
 static inline void __iomem *devm_ioremap_nocache(struct device *dev,
 						 resource_size_t offset,
@@ -256,7 +275,7 @@ static int coqoshv_parse_mmio(struct platform_device *pdev,
 		list_add(&shmem->list, &mmio->shmems);
 	}
 
-	if (!of_property_read_u32(node, "opsy,iommu-ep-tag", &tag))
+	if (!coqos_property_read_u32(node, "iommu-ep-tag", &tag))
 		mmio->iommu_ep_tag = tag;
 
 	list_add(&mmio->list, &guest->mmios);
@@ -310,26 +329,26 @@ static int coqoshv_parse_opsy_devices(struct platform_device *pdev,
 	int rc;
 
 	/*
-	 * This is a typical node for opsy,coqos-virtio-devices
+	 * This is a typical node for coqos,coqos-virtio-devices
 	 *
 	 *     devices@67FFF0000 {
-	 *         compatible = "opsy,coqos-virtio-devices";
+	 *         compatible = "coqos,coqos-virtio-devices";
 	 *         reg = <0x6 0x7FFF0000 0xF000>;
 	 *         interrupts = <0 120 4>;
-	 *         opsy,local-gate-id = <91>;
-	 *         opsy,irq-cell = <1>;
-	 *         opsy,tag = <0>; // optional
-	 *         opsy,count = <15>;
+	 *         coqos,local-gate-id = <91>;
+	 *         coqos,irq-cell = <1>;
+	 *         coqos,tag = <0>; // optional
+	 *         coqos,count = <15>;
 	 *     };
 	 */
 
-	of_property_read_u32(node, "opsy,tag", &tag);
-	of_property_read_u32(node, "opsy,count", &count);
+	coqos_property_read_u32(node, "tag", &tag);
+	coqos_property_read_u32(node, "count", &count);
 
-	rc = of_property_read_u32(node, "opsy,local-gate-id", &local_gate_id);
+	rc = coqos_property_read_u32(node, "local-gate-id", &local_gate_id);
 	if (rc) {
 		dev_err(&pdev->dev,
-			"%s has no 'opsy,local-gate-id' property.\n",
+			"%s has no 'coqos,local-gate-id' property.\n",
 			node->name);
 		return rc;
 	}
@@ -342,15 +361,15 @@ static int coqoshv_parse_opsy_devices(struct platform_device *pdev,
 		return rc;
 	}
 
-	rc = of_property_read_u32(node, "opsy,irq-cell", &irq_cell);
+	rc = coqos_property_read_u32(node, "irq-cell", &irq_cell);
 	if (rc) {
-		dev_err(&pdev->dev, "%s has no 'opsy,irq-cell' property.\n",
+		dev_err(&pdev->dev, "%s has no 'coqos,irq-cell' property.\n",
 			node->name);
 		return rc;
 	}
 
 	if (irq_cell >= irq_handle.args_count) {
-		dev_err(&pdev->dev, "%s has wrong 'opsy,irq-cell' value %u\n",
+		dev_err(&pdev->dev, "%s has wrong 'coqos,irq-cell' value %u\n",
 			node->name, irq_cell);
 		return -EINVAL;
 	}
@@ -436,30 +455,30 @@ static int coqoshv_parse_opsy_shmem(struct platform_device *pdev,
 	int rc;
 
 	/*
-	 * This is a typical node for opsy,shared-memory-region
+	 * This is a typical node for coqos,shared-memory-region
 	 *
 	 *     virtio_shmem@4000000 {
-	 *         compatible = "opsy,shared-memory-region";
+	 *         compatible = "coqos,shared-memory-region";
 	 *         reg = <0x0 0x4000000 0x10000>,
 	 *               <0x0 0x5000000 0x30000>;
-	 *         opsy,shmid = <0>;
-	 *         opsy,tag = <9>;
+	 *         coqos,shmid = <0>;
+	 *         coqos,tag = <9>;
 	 *     };
 	 *
 	 * This defines 2 shared memory areas with shmid 0 and 1 for device with
 	 * tag 9.
 	 */
 
-	rc = of_property_read_u32(node, "opsy,shmid", &shm_id);
+	rc = coqos_property_read_u32(node, "shmid", &shm_id);
 	if (rc) {
-		dev_err(&pdev->dev, "%s has no 'opsy,shmid' property.\n",
+		dev_err(&pdev->dev, "%s has no 'coqos,shmid' property.\n",
 			node->name);
 		return rc;
 	}
 
-	rc = of_property_read_u32(node, "opsy,tag", &tag);
+	rc = coqos_property_read_u32(node, "tag", &tag);
 	if (rc) {
-		dev_err(&pdev->dev, "%s has no 'opsy,tag' property.\n",
+		dev_err(&pdev->dev, "%s has no 'coqos,tag' property.\n",
 			node->name);
 		return rc;
 	}
@@ -506,8 +525,7 @@ int coqoshv_dt_parse(struct platform_device *pdev)
 	struct device_node *node;
 	unsigned int i;
 
-	if (of_property_read_u32(pdev->dev.of_node, "opsy,guest-id",
-				 &guest->id))
+	if (coqos_property_read_u32(pdev->dev.of_node, "guest-id", &guest->id))
 		guest->id = 0;
 
 	/*
@@ -546,6 +564,8 @@ int coqoshv_dt_parse(struct platform_device *pdev)
 	}
 
 	if (of_property_read_bool(pdev->dev.of_node,
+				  "coqos,unified-memory-region") ||
+	    of_property_read_bool(pdev->dev.of_node,
 				  "opsy,unified-memory-region")) {
 		guest->use_unified_region = 1;
 
@@ -564,8 +584,14 @@ int coqoshv_dt_parse(struct platform_device *pdev)
 			if (!strcmp(compatible, "coqoshv,mmio"))
 				rc = coqoshv_parse_mmio(pdev, node);
 			else if (!strcmp(compatible,
+					 "coqos,coqos-virtio-devices"))
+				rc = coqoshv_parse_opsy_devices(pdev, node);
+			else if (!strcmp(compatible,
 					 "opsy,coqos-virtio-devices"))
 				rc = coqoshv_parse_opsy_devices(pdev, node);
+			else if (!strcmp(compatible,
+					 "coqos,shared-memory-regions"))
+				rc = coqoshv_parse_opsy_shmem(pdev, node);
 			else if (!strcmp(compatible,
 					 "opsy,shared-memory-regions"))
 				rc = coqoshv_parse_opsy_shmem(pdev, node);

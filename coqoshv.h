@@ -57,7 +57,7 @@
  * separate structure is created for each of the following nodes:
  *
  *     coqoshv@XXXXXXXX {
- *         compatible = "opsy,guest";
+ *         compatible = "coqos,guest";
  *         ...
  *     };
  *
@@ -102,7 +102,7 @@ struct coqoshv_guest_dev {
  *      nodes:
  *
  *          devices@XXXXXXXX {
- *              compatible = "opsy,coqos-virtio-devices";
+ *              compatible = "coqos,coqos-virtio-devices";
  *              ...
  *          };
  *
@@ -190,7 +190,7 @@ struct coqoshv_kernel_channel {
  *      following nodes:
  *
  *          devices@XXXXXXXX {
- *              compatible = "opsy,coqos-virtio-devices";
+ *              compatible = "coqos,coqos-virtio-devices";
  *              ...
  *          };
  *
@@ -237,7 +237,7 @@ struct coqoshv_mmio_dev {
  *      the following nodes:
  *
  *          shmem@XXXXXXXX {
- *              compatible = "opsy,shared-memory-region";
+ *              compatible = "coqos,shared-memory-region";
  *              ...
  *          };
  *

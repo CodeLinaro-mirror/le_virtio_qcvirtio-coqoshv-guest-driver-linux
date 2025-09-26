@@ -24,7 +24,7 @@ static int coqoshv_probe(struct platform_device *pdev)
 
 	/*
 	 * Maintaining backward compatibility with the old ID assignment logic.
-	 * If nodes in the device tree contain the 'opsy,guest-id' field, this
+	 * If nodes in the device tree contain the 'coqos,guest-id' field, this
 	 * value will be overridden when the configuration is parsed.
 	 *
 	 * The use-case project must use either the old or the new logic,
@@ -81,6 +81,9 @@ static int coqoshv_remove(struct platform_device *pdev)
 static const struct of_device_id coqoshv_dt_ids[] = {
 	{
 		.compatible = "coqoshv,guest",
+	},
+	{
+		.compatible = "coqos,guest",
 	},
 	{
 		.compatible = "opsy,guest",
