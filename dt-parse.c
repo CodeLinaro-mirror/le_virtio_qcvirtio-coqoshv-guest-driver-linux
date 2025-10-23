@@ -39,7 +39,7 @@ static int coqos_property_read_u32(const struct device_node *np,
 	strlcat(fullname, propname, sizeof(fullname));
 
 	ret = of_property_read_u32(np, fullname, out_value);
-	if (!ret) {
+	if (ret) {
 		strlcpy(fullname, "opsy,", sizeof(fullname));
 		strlcat(fullname, propname, sizeof(fullname));
 		ret = of_property_read_u32(np, fullname, out_value);
