@@ -506,6 +506,6 @@ static_assert(sizeof(struct coqoshv_trace_stm_update) == 12, "");
 /* Tag -1 is reserved for internal use. User should pick up MMIO tags on
  * per-use-case project basis
  */
-#define COQOSHV_MMIO_TAG_GENERIC ((__u32)-1)
+#define COQOSHV_MMIO_TAG_GENERIC ((__u32)(-1))
 
 #endif /* _UAPI__COQOSHV_H */

@@ -149,7 +149,7 @@ rb_insert_augmented_cached(struct rb_node *node, struct rb_root_cached *root,
 
 #define __rb_parent(pc) ((struct rb_node *)(pc & ~3))
 
-#define __rb_color(pc) ((pc)&1)
+#define __rb_color(pc) ((pc) & 1)
 #define __rb_is_black(pc) __rb_color(pc)
 #define __rb_is_red(pc) (!__rb_color(pc))
 #define rb_color(rb) __rb_color((rb)->__rb_parent_color)
